@@ -1,0 +1,61 @@
+name: Deploy to Google Cloud Run
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v1
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+          service_account_key: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Configure Docker auth for gcr
+        run: |
+          gcloud auth configure-docker --quiet
+
+      - name: Build & push backend image
+        run: |
+          cd backend
+          gcloud builds submit --tag gcr.io/${{ secrets.GCP_PROJECT_ID }}/edu-backend:$GITHUB_SHA .. || true
+
+      - name: Run Prisma migrations (optional)
+        run: |
+          echo "Checking for DATABASE_URL secret and running Prisma migrations if present"
+          if [ -z "${{ secrets.DATABASE_URL }}" ]; then
+            echo "DATABASE_URL not set in secrets; skipping prisma migrate"
+          else
+            echo "DATABASE_URL present — running migrations"
+            cd backend
+            npm install --no-audit --no-fund
+            export DATABASE_URL='${{ secrets.DATABASE_URL }}'
+            npx prisma migrate deploy || true
+          fi
+
+      - name: Deploy backend to Cloud Run
+        run: |
+          gcloud run deploy edu-backend \
+            --image gcr.io/${{ secrets.GCP_PROJECT_ID }}/edu-backend:$GITHUB_SHA \
+            --platform managed --region ${{ secrets.GCP_REGION }} --allow-unauthenticated --port 4000
+
+      - name: Build & push frontend image
+        run: |
+          cd frontend
+          gcloud builds submit --tag gcr.io/${{ secrets.GCP_PROJECT_ID }}/edu-frontend:$GITHUB_SHA .. || true
+
+      - name: Deploy frontend to Cloud Run
+        run: |
+          gcloud run deploy edu-frontend \
+            --image gcr.io/${{ secrets.GCP_PROJECT_ID }}/edu-frontend:$GITHUB_SHA \
+            --platform managed --region ${{ secrets.GCP_REGION }} --allow-unauthenticated --port 80

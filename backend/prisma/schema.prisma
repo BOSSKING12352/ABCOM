@@ -1,0 +1,52 @@
+// Prisma schema (SQLite for quick dev). Switch to postgresql provider for production.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(STUDENT)
+  marks     Mark[]
+  createdAt DateTime @default(now())
+}
+
+model Mark {
+  id      Int    @id @default(autoincrement())
+  student User   @relation(fields: [studentId], references: [id])
+  studentId Int
+  subject String
+  score   Float
+}
+
+model Lecture {
+  id        Int      @id @default(autoincrement())
+  title     String
+  lecturer  User     @relation(fields: [lecturerId], references: [id])
+  lecturerId Int
+  scheduledAt DateTime?
+  recording String?
+  createdAt DateTime @default(now())
+}
+
+model File {
+  id        Int    @id @default(autoincrement())
+  filename  String
+  mime      String
+  path      String
+  uploadedAt DateTime @default(now())
+  uploadedBy Int
+}
+
+enum Role {
+  STUDENT
+  LECTURER
+  ADMIN
+}

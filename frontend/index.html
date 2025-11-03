@@ -1,0 +1,52 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Edu Platform</title>
+  </head>
+  <body>
+    <div style="max-width:900px;margin:18px auto;font-family:Arial,Helvetica,sans-serif;line-height:1.45;padding:12px;border:1px solid #eee;border-radius:8px;">
+      <h1 style="margin-top:0">Edu Platform — Quick login & access guide</h1>
+      <p>This demo contains three built-in roles (seeded in the backend) so you can try the system quickly. Choose the section below that matches your role and follow the instructions to login and test the main flows.</p>
+
+      <h2>Seeded test accounts</h2>
+      <ul>
+        <li><strong>Student</strong>: <code>student@example.com</code> / <code>password123</code></li>
+        <li><strong>Lecturer</strong>: <code>lecturer@example.com</code> / <code>password123</code></li>
+        <li><strong>Admin</strong>: <code>admin@example.com</code> / <code>password123</code></li>
+      </ul>
+
+      <h2>How to login (web UI)</h2>
+      <ol>
+        <li>Open this page in your browser (Vite dev server must be running, usually <code>http://localhost:5173</code>).</li>
+        <li>Use the Login form to enter an email and password from the list above.</li>
+        <li>After successful login the app stores an access token locally and opens the dashboard view for your role.</li>
+      </ol>
+
+      <h2>Role-specific actions</h2>
+      <h3>Student</h3>
+      <p>After login the Student dashboard shows personal details and marks only. Students cannot view other users' data. To test via API, call:</p>
+      <pre style="background:#f6f6f6;padding:8px;border-radius:4px">GET http://localhost:4000/api/student/me  (Authorization: Bearer &lt;token&gt;)</pre>
+
+      <h3>Lecturer</h3>
+      <p>Lecturers can upload lecture materials (notes, audio, video) and start live lecture sessions in the Lecture Room page. Use the Upload page to send a file with the form field named <code>file</code>. Example API endpoint:</p>
+      <pre style="background:#f6f6f6;padding:8px;border-radius:4px">POST http://localhost:4000/api/lecturer/upload  (multipart/form-data, field: file)</pre>
+      <p>The Lecture Room contains a small recording demo which will record 10s of the lecturer's local camera/audio and upload the resulting file to the backend for that lecture.</p>
+
+      <h3>Admin</h3>
+      <p>Admins have full access to the system. From the Admin Panel they can broadcast a system alert to all connected clients (Socket.IO). Example API:</p>
+      <pre style="background:#f6f6f6;padding:8px;border-radius:4px">POST http://localhost:4000/api/admin/alert  (body: { "message": "..." })</pre>
+
+      <h2>Notes for developers</h2>
+      <ul>
+        <li>The seed users are created in <code>backend/prisma/seed.js</code>. Change credentials or add users there and re-run the seed script if needed.</li>
+        <li>Access tokens are returned on login and a refresh token is stored as an HttpOnly cookie. The frontend uses the access token for API calls and the refresh flow to renew it.</li>
+        <li>For production you should replace local file storage with cloud storage (S3), replace the simple WebRTC prototype with an SFU for >500 viewers, and secure secrets in environment variables.</li>
+      </ul>
+
+      <hr style="margin:18px 0"/>
+      <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
